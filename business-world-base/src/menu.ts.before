@@ -1,0 +1,22 @@
+import {OPTIONS,defaults,preview,Look} from './character';
+export const cfg:{name:string;company:string;sens:number;quality:number;view:number;look?:Look}={name:'',company:'',sens:1,quality:2,view:420,...JSON.parse(localStorage.getItem('bw-cfg')||'{}')};
+const save=()=>localStorage.setItem('bw-cfg',JSON.stringify(cfg));
+export function createMenu(h:{apply():void;newGame():void;play():void}){
+ const el=document.getElementById('menu')!;
+ const btn=(a:string,t:string,x='')=>`<button data-a="${a}" ${x}>${t}</button>`;
+ const range=(k:'view'|'sens',t:string,min:number,max:number,s:number)=>`<label>${t}<input type="range" data-k="${k}" min="${min}" max="${max}" step="${s}" value="${cfg[k]}"></label>`;
+ const home=()=>el.innerHTML='<h1>BUSINESS<br>WORLD</h1>'+btn('new','Neues Spiel')+btn('go','Weiterspielen',cfg.company?'':'disabled')+btn('set','Einstellungen')+btn('quit','Spiel verlassen');
+ let draft:Look=defaults(),draftName='';
+ const creator=()=>{el.innerHTML=`<h2>Dein Charakter</h2><canvas id="pv" style="width:260px;height:360px;display:block;margin:auto"></canvas><label>Name<input id="n" maxlength="16" value="${draftName}"></label>${Object.entries(OPTIONS).map(([k,[t,v,n]])=>`<label>${t}<select data-l="${k}">${v.map((o,i)=>`<option value="${i}" ${draft[k]===o?'selected':''}>${n![i]}</option>`).join('')}</select></label>`).join('')}${btn('next','Weiter')}${btn('home','Zurück')}`;preview(el.querySelector('#pv') as HTMLCanvasElement,()=>draft)};
+ const form=()=>el.innerHTML='<h2>Neues Spiel</h2><label>Firmenname<input id="c" maxlength="28" placeholder="z. B. Sonnen-Markt"></label><p>Ersetzt den bisherigen Spielstand.</p>'+btn('create','Firma gründen')+btn('home','Zurück');
+ const settings=()=>el.innerHTML=`<h2>Einstellungen</h2><label>Grafik<select data-k="quality">${['Niedrig','Mittel','Hoch','Ultra'].map((t,i)=>`<option value="${i}" ${i==cfg.quality?'selected':''}>${t}</option>`).join('')}</select></label>${range('view','Sichtweite',150,600,10)}${range('sens','Mausempfindlichkeit',.3,2.5,.1)}${btn('full','Vollbild')}${btn('home','Zurück')}`;
+ const val=(id:string)=>(el.querySelector('#'+id) as HTMLInputElement).value.replace(/[<>"]/g,'').trim();
+ el.oninput=e=>{const d=e.target as HTMLInputElement;if(d.dataset.l){draft={...draft,[d.dataset.l]:OPTIONS[d.dataset.l][1][+d.value]};if(d.dataset.l==='sex')draft.hair=d.value==='1'?OPTIONS.hair[1][1]:OPTIONS.hair[1][0],(el.querySelector('[data-l=hair]') as HTMLSelectElement).value=d.value;return}if(d.id==='n')draftName=val('n');const t=e.target as HTMLInputElement,k=t.dataset.k as 'view';if(k){cfg[k]=+t.value;save();h.apply()}};
+ el.onclick=e=>{const a=(e.target as HTMLElement).dataset.a;
+  if(a==='new'){draft={...defaults(),...cfg.look};draftName=cfg.name;creator()}if(a==='next'&&draftName)form();if(a==='set')settings();if(a==='home')home();
+  if(a==='go'){el.hidden=true;h.play()}
+  if(a==='full')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+  if(a==='quit')el.innerHTML='<h2>Bis bald!</h2><p>Dein Spielstand ist gespeichert. Du kannst den Tab schließen.</p>'+btn('home','Zum Menü');
+  if(a==='create'&&draftName&&val('c')){cfg.name=draftName;cfg.look=draft;cfg.company=val('c');save();h.newGame();el.hidden=true;h.play()}};
+ return{open(){el.hidden=false;home()},get isOpen(){return !el.hidden}};
+}

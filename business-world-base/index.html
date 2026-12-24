@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101722">
+  <title>Business World</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101722; }
+    body { color: #f5f2e9; font-size: 15px; }
+    canvas:not(#pv) { display: block; width: 100%; height: 100%; touch-action: none; }
+    .p { position: fixed; z-index: 1; background: #17212ddd; border: 1px solid #ffffff20; border-radius: 12px; padding: 10px 16px; box-shadow: 0 8px 24px #0003; }
+    #hud { top: 12px; left: 12px; }
+    #hint { bottom: 90px; left: 50%; translate: -50% 0; max-width: calc(100vw - 24px); text-align: center; }
+    #help { bottom: 12px; left: 12px; font-size: 13px; max-width: calc(100vw - 24px); }
+    #shop { top: 50%; left: 50%; translate: -50% -50%; width: min(760px, calc(100vw - 24px)); max-height: min(80vh, 680px); overflow: auto; }
+    #dialogue { position:fixed; z-index:20; inset:0; display:grid; align-items:end; justify-items:center; padding:16px 12px max(16px,env(safe-area-inset-bottom)); background:linear-gradient(180deg,transparent 15%,#050a12b8 100%); }
+    #dialogue .dialogue-card { width:min(620px,100%); padding:18px; border:1px solid #d8c99a66; border-radius:18px; background:linear-gradient(145deg,#202d3eF5,#111a27F8); box-shadow:0 18px 60px #0009; }
+    #dialogue header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    #dialogue header small { color:#d3b878; font-weight:800; letter-spacing:.16em; font-size:10px; }
+    #dialogue h2 { margin:3px 0 0; font:700 22px Georgia,serif; color:#f3e8c7; }
+    #dialogue .dialogue-tools { display:flex; align-items:center; gap:7px; }
+    #dialogue .dialogue-voice { width:38px; height:38px; border-radius:10px; border:1px solid #ffffff25; background:#ffffff12; color:white; font-size:16px; }
+    #dialogue .dialogue-close { width:38px; height:38px; border-radius:10px; border:1px solid #ffffff25; background:#ffffff12; color:white; font-size:18px; }
+    #dialogue .dialogue-text { color:#f4f1e9; line-height:1.55; margin:15px 0 10px; font-size:15px; }
+    #dialogue .dialogue-meta { display:inline-flex; margin:0 0 14px; padding:6px 10px; border:1px solid #d8c99a44; border-radius:999px; background:#0d152088; color:#e7d6a5; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+    #dialogue .dialogue-meta[hidden] { display:none; }
+    #dialogue .dialogue-choices { display:grid; gap:8px; }
+    #dialogue .dialogue-choice { min-height:46px; text-align:left; padding:11px 14px; border:1px solid #d8c99a55; border-radius:10px; background:#34445a; color:white; font:inherit; font-weight:600; font-size:14px; }
+    #dialogue .dialogue-choice { cursor:pointer; transition:background .15s,border-color .15s,transform .15s; }
+    #dialogue .dialogue-choice:hover:not(:disabled), #dialogue .dialogue-choice:focus-visible { outline:none; background:#465b74; border-color:#e8d9a8; }
+    #dialogue .dialogue-choice:active:not(:disabled) { transform:translateY(1px); }
+    #dialogue .dialogue-choice:disabled { opacity:.65; cursor:wait; }
+    #dialogue footer { display:flex; justify-content:space-between; gap:12px; margin-top:12px; color:#aeb8c5; font-size:11px; }
+    @media(max-width:600px) { #dialogue { padding:12px 10px max(12px,env(safe-area-inset-bottom)); } #dialogue .dialogue-card { padding:15px; border-radius:16px; } #dialogue h2 { font-size:19px; } #dialogue .dialogue-choice { min-height:50px; font-size:14px; } #dialogue footer { font-size:10px; } }
+    #multiplayer-open { position:fixed; z-index:4; top:12px; right:12px; min-height:40px; padding:8px 13px; border:1px solid #d8c99a66; border-radius:10px; background:#17212ddd; color:#fff; font-weight:700; }
+    #multiplayer { position:fixed; z-index:30; inset:0; display:grid; place-items:center; background:#050b14c9; padding:16px; }
+    #multiplayer .panel { width:min(440px,100%); max-height:85vh; overflow:auto; background:#17212d; border:1px solid #ffffff30; border-radius:16px; padding:22px; box-shadow:0 20px 70px #0008; }
+    #multiplayer input,#multiplayer button { width:100%; min-height:42px; margin:5px 0; border-radius:8px; padding:9px 12px; font:inherit; }
+    #multiplayer input { background:#0d1520; color:white; border:1px solid #ffffff30; }
+    #multiplayer button { background:#34445a; color:white; border:1px solid #ffffff25; font-weight:650; }
+    #mp-status { color:#d3b878; min-height:24px; } #mp-players { padding-left:20px; color:#dce4ef; }
+    [hidden] { display: none !important; }
+    #menu:not([hidden]) {
+      position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column;
+      align-items: flex-start; justify-content: center; gap: 12px; padding: max(28px, env(safe-area-inset-top)) 8vw max(28px, env(safe-area-inset-bottom));
+      overflow: auto; overscroll-behavior: contain;
+      background: linear-gradient(90deg, #0b1220f5 0%, #0b1220e8 48%, #0b122055 100%);
+      backdrop-filter: blur(7px);
+    }
+    #menu > * { width: min(420px, 100%); margin: 0; }
+    #menu h1 { font: 800 clamp(42px, 7vw, 66px)/.94 Georgia, serif; letter-spacing: .035em; color: #e8d9a8; margin: 8px 0; }
+    #menu h2 { font: 700 clamp(26px, 4vw, 36px)/1.08 Georgia, serif; color: #f3e8c7; }
+    #menu .menu-kicker { color: #d3b878; font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+    #menu .menu-subtitle, #menu .menu-note { color: #c3cbd5; line-height: 1.5; }
+    #menu button, #menu input, #menu select {
+      width: 100%; min-height: 44px; font: inherit; padding: 11px 14px; border-radius: 9px;
+      border: 1px solid #d8c99a55; background: #1b2737; color: #fff; text-align: left;
+    }
+    #menu button { cursor: pointer; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
+    #menu button:hover:not(:disabled), #menu button:focus-visible { background: #34445a; border-color: #e8d9a8; outline: none; }
+    #menu button:active:not(:disabled) { transform: translateY(1px); }
+    #menu button:disabled { opacity: .4; cursor: not-allowed; }
+    #menu label { display: flex; flex-direction: column; gap: 5px; color: #e7eaf0; font-size: 13px; }
+    #menu input:focus-visible, #menu select:focus-visible { outline: 2px solid #e8d9a8; outline-offset: 2px; }
+    #menu canvas#pv { width: 260px; height: 360px; max-height: 38vh; object-fit: contain; align-self: center; }
+    #menu .menu-grid { width: min(620px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
+    #menu .company-preview { display: flex; align-items: center; gap: 13px; padding: 14px; border: 1px solid #e8d9a855; border-radius: 12px; background: #1b2737bb; }
+    #menu .company-preview strong, #menu .company-preview small { display: block; }
+    #menu .company-preview small { color: #c3cbd5; margin-top: 4px; }
+    #menu .company-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #d3b878; color: #17212d; font-weight: 900; }
+    #menu .menu-error { color: #ffb4a9; font-size: 13px; }
+    #menu output { color: #d3b878; font-size: 12px; }
+    button { margin: 2px; padding: 4px 10px; cursor: pointer; }
+    td { padding: 4px 8px; }
+    @media (max-width: 600px) {
+      #menu:not([hidden]) { justify-content: flex-start; padding-left: 20px; padding-right: 20px; }
+      #menu > * { width: min(420px, 100%); }
+      #menu .menu-grid { grid-template-columns: 1fr; }
+      #menu canvas#pv { max-height: 30vh; }
+      #help { font-size: 11px; }
+      #hud { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #menu button { transition: none; } }
+  </style>
+</head>
+<body>
+  <div id="menu" hidden></div>
+  <button id="multiplayer-open" type="button">Online spielen</button>
+  <section id="multiplayer" hidden aria-label="Multiplayer-Lobby"><div class="panel"><p class="menu-kicker">BUSINESS WORLD ONLINE</p><h2>Gemeinsam spielen</h2><p>Erstelle einen Raum oder tritt mit einem Raumcode bei. Lokal läuft der Server auf deinem PC; für Internet-Spiel braucht ihr eine öffentliche WSS-Adresse.</p><label>Server-Adresse<input id="mp-endpoint" value="ws://localhost:2567/ws" autocomplete="url"></label><label>Raumcode<input id="mp-code" maxlength="8" value="NEW" autocomplete="off"></label><label>Spielername<input id="mp-name" maxlength="18" autocomplete="nickname"></label><button id="mp-join" type="button">Raum erstellen / beitreten</button><button id="mp-ready" type="button" disabled>Bereit</button><button id="mp-leave" type="button">Verbindung trennen</button><p id="mp-status" role="status">Nicht verbunden</p><p><strong>Spieler im Raum</strong></p><ul id="mp-players"></ul><label>Chat<input id="mp-chat-text" maxlength="240" placeholder="Nachricht schreiben …"></label><button id="mp-chat-send" type="button">Nachricht senden</button><div id="mp-chat-log" aria-live="polite"></div><button id="mp-close" type="button">Schließen</button></div></section>
+  <div id="hud" class="p">Lade Dorf…</div>
+  <div id="hint" class="p" hidden>E – Laden verwalten</div>
+  <div id="help" class="p">Klick: Maus fangen · WASD · Shift · Leertaste · E Interaktion · F Betrieb/Fahrzeug · B Firma · M Menü</div>
+  <div id="shop" class="p" hidden></div>
+  <div id="dialogue" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+*.tmp
+__pycache__/
+.pytest_cache/
+.screenshot-cache/
+business-world-smoke-test.png
+screenshot.png
+laden.png
+
+server/data/worlds.json

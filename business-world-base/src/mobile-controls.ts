@@ -1,0 +1,21 @@
+/** Touch controls for phones/tablets. Buttons are created only when touch input is available. */
+export function createMobileControls(options: {
+  keys: Set<string>; interact: () => void; drop: () => void; toggleVehicle: () => void; refuel: () => void; repair: () => void; look: (dx: number, dy: number) => void;
+}): () => void {
+  if (!('ontouchstart' in window) && navigator.maxTouchPoints < 1) return () => {};
+  const root = document.createElement('div'); root.id = 'mobile-controls'; root.setAttribute('aria-label', 'Touch-Steuerung');
+  root.innerHTML = `<div class="touch-pad" aria-label="Bewegung"><button data-key="KeyW" aria-label="Vorwärts">▲</button><div><button data-key="KeyA" aria-label="Links">◀</button><button data-key="KeyS" aria-label="Rückwärts">▼</button><button data-key="KeyD" aria-label="Rechts">▶</button></div></div><div class="touch-actions"><button data-key="ShiftLeft">Sprint</button><button data-key="Space">Springen</button><button data-action="interact">Interagieren</button><button data-action="vehicle">Fahrzeug / Betrieb</button><button data-action="drop">Ablegen</button><button data-action="refuel">Tanken</button><button data-action="repair">Reparieren</button></div>`;
+  document.body.append(root);
+  const down = (e: PointerEvent) => { const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!el) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const key = el.dataset.key; if (key) options.keys.add(key); if (el.dataset.action === 'interact') options.interact(); if (el.dataset.action === 'drop') options.drop(); if (el.dataset.action === 'vehicle') options.toggleVehicle(); if (el.dataset.action === 'refuel') options.refuel(); if (el.dataset.action === 'repair') options.repair(); };
+  const up = (e: PointerEvent) => { const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); if (el?.dataset.key) options.keys.delete(el.dataset.key); };
+  root.addEventListener('pointerdown', down); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up); root.addEventListener('lostpointercapture', up);
+  let last: { x: number; y: number; id: number } | null = null;
+  const canvas = document.querySelector('canvas');
+  const lookStart = (e: PointerEvent) => { if (e.pointerType === 'touch' && !(e.target as HTMLElement).closest('#mobile-controls')) { last = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas?.setPointerCapture(e.pointerId); } };
+  const lookMove = (e: PointerEvent) => { if (!last || last.id !== e.pointerId) return; const dx = e.clientX - last.x, dy = e.clientY - last.y; last = { x: e.clientX, y: e.clientY, id: e.pointerId }; options.look(dx, dy); };
+  const lookEnd = (e: PointerEvent) => { if (last?.id === e.pointerId) last = null; };
+  canvas?.addEventListener('pointerdown', lookStart); canvas?.addEventListener('pointermove', lookMove); canvas?.addEventListener('pointerup', lookEnd); canvas?.addEventListener('pointercancel', lookEnd);
+  const style = document.createElement('style'); style.textContent = `canvas{touch-action:none}#mobile-controls{position:fixed;inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0;z-index:20;display:flex;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none;touch-action:none}#mobile-controls button{pointer-events:auto;min-width:48px;min-height:48px;border:1px solid #ffffff55;border-radius:14px;background:#111c;color:white;font:600 14px system-ui;backdrop-filter:blur(8px);touch-action:none}#mobile-controls button:active{background:#527dba}#mobile-controls .touch-pad,#mobile-controls .touch-actions{display:flex;flex-direction:column;gap:7px}#mobile-controls .touch-pad>div{display:flex;gap:7px}#mobile-controls .touch-actions{display:grid;grid-template-columns:repeat(2,minmax(64px,1fr));max-width:190px}@media(hover:hover) and (pointer:fine){#mobile-controls{display:none}}`;
+  document.head.append(style);
+  return () => { for (const key of ['KeyW','KeyA','KeyS','KeyD','ShiftLeft','Space']) options.keys.delete(key); root.remove(); style.remove(); canvas?.removeEventListener('pointerdown', lookStart); canvas?.removeEventListener('pointermove', lookMove); canvas?.removeEventListener('pointerup', lookEnd); canvas?.removeEventListener('pointercancel', lookEnd); };
+}
